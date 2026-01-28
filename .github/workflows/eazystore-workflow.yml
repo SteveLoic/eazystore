@@ -1,0 +1,44 @@
+name: Eazystore-workflow
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - develop
+  push:
+    branches:
+      - features/**
+env:
+  APPLICATION_NAME: 'easystore-api'
+
+jobs:
+  unit-testing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Build and Test
+        run: mvn clean test
+
+  docker-containerization:
+    needs: unit-testing
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Login to DockerHub Login
+        uses: docker/login-action@v3
+        with:
+          username: ${{vars.DOCKER_HUB_USERNAME}}
+          password: ${{secrets.DOCKER_HUB_PASSWORD}}
+
+      - name: Docker build for testing
+        uses: docker/build-push-action@v6
+        with:
+          push: 'false'
+          context: .
+          tags:  ${{env.APPLICATION_NAME}}/book:v${{github.run_number}}
+
+
